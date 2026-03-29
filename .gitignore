@@ -1,0 +1,39 @@
+# ── Cluster configuration (contains site-specific IPs, names, layout) ─────────
+cluster.yaml
+
+# ── Terraform secrets and generated state ─────────────────────────────────────
+tofu/secrets.auto.tfvars
+tofu/*.tfstate
+tofu/*.tfstate.*
+tofu/.terraform/
+tofu/tfplan*
+tofu/crash.log
+
+# Backend config files contain credentials — never commit
+backend*.hcl
+
+# ── Generated Ansible inventory (extracted from terraform outputs) ─────────────
+ansible/inventory/hosts.yaml
+ansible/inventory/group_vars/all/rke2.yml
+ansible/inventory/artifacts/
+
+# ── Generated kubeconfig ───────────────────────────────────────────────────────
+kubeconfig*.yaml
+*.kubeconfig
+
+# ── Generated HelmChart manifests (written by make inventory — never commit) ──
+ansible/manifests/
+
+# ── SSH keys and certificates ──────────────────────────────────────────────────
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ── OS / editor noise ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

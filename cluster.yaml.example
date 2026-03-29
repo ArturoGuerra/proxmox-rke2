@@ -1,0 +1,281 @@
+cluster:
+    name: "mycluster"
+    region: "homelab" # topology.kubernetes.io/region label applied to nodes
+
+proxmox:
+    endpoint: "https://pve.example.com:8006"
+    insecure: true # set false if using a valid TLS certificate
+    mac_prefix: "BC:24:11"  # Proxmox OUI (3 octets) — MAC format: BC:24:11:HI:LO:IDX
+
+kubernetes:
+    version: "v1.34.3+rke2r1" # full RKE2 version string — find releases at https://github.com/rancher/rke2/releases
+    cni: flannel
+    pod_cidr: "fd64:beef:95::/56,10.95.0.0/16" # comma-separated, first entry = primary stack
+    service_cidr: "fd64:beef:96::/112,10.96.0.0/16" # comma-separated, first entry = primary stack
+
+    # ha_mode: set to true to enable kube-vip HA with a floating VIP (requires api_vip).
+    # Set to false for single control-plane clusters — kube-vip will not be deployed.
+    # Defaults to true when omitted.
+    ha_mode: true
+
+    # api_vip: required when ha_mode: true.
+    # Floating VIP for the HA control plane, managed by kube-vip (ARP mode).
+    # Must be in the same subnet as control-plane nodes but outside the IPAM range.
+    # Added to tls-san on every server node and used as the kube-vip address.
+    api_vip: "10.10.20.100"
+
+    # cluster_domain: DNS domain for the cluster (default: cluster.local)
+    cluster_domain: "cluster.local"
+
+    # write_kubeconfig_mode: permissions on /etc/rancher/rke2/rke2.yaml (server nodes only)
+    write_kubeconfig_mode: "0640"
+
+    # flannel_backend: vxlan (default) | host-gw | ipsec | wireguard-native | none
+    # wireguard-native enables encrypted inter-node traffic with no extra daemon.
+    flannel_backend: "vxlan"
+
+    # disable: skip deploying these bundled components
+    # Options: rke2-coredns, rke2-ingress-nginx, rke2-metrics-server
+    disable: []
+    #   - rke2-ingress-nginx   # uncomment if you bring your own ingress controller
+
+    # tls_san: additional hostnames/IPs added to the API server TLS certificate.
+    # api_vip is always included automatically. Add your external DNS name here if any.
+    tls_san: []
+    #   - k8s.example.com
+
+    # node_label / node_taint: applied globally to every node via rke2 config.
+    # Per-node overrides use node_label+/node_taint+ (append semantics) in the node definition.
+    node_label: []
+    node_taint: []
+
+    # server_node_taint: taints applied to all control-plane nodes globally.
+    server_node_taint: []
+    #   - node-role.kubernetes.io/control-plane:NoSchedule
+
+    # agent_node_taint: taints applied to all worker nodes globally.
+    agent_node_taint: []
+
+    # etcd_expose_metrics: expose etcd metrics endpoint (default: false)
+    etcd_expose_metrics: false
+
+    # etcd snapshot configuration (local)
+    # etcd_snapshot_schedule_cron: cron schedule for etcd snapshots (default: twice daily)
+    etcd_snapshot_schedule_cron: "0 */12 * * *"
+    # etcd_snapshot_retention: number of snapshots to retain locally (default: 5)
+    etcd_snapshot_retention: 5
+    # etcd_snapshot_dir: override the default snapshot directory
+    # etcd_snapshot_dir: "/var/lib/rancher/rke2/server/db/snapshots"
+
+    # etcd S3 backup (optional — set etcd_s3: true and fill in the fields below)
+    # etcd_s3: false
+    # etcd_s3_endpoint: "s3.amazonaws.com"
+    # etcd_s3_access_key: ""
+    # etcd_s3_secret_key: ""
+    # etcd_s3_bucket: "my-etcd-backups"
+    # etcd_s3_region: "us-east-1"
+    # etcd_s3_folder: ""           # optional prefix within the bucket
+    # etcd_s3_skip_ssl_verify: false
+
+    # kube_apiserver_args / kubelet_args: extra flags forwarded verbatim to each process.
+    kube_apiserver_args: []
+    kubelet_args: []
+
+ubuntu:
+    # image_url: Ubuntu 24.04 LTS (Noble) cloud image.
+    # The "current" redirect is stable and works with Proxmox HEAD requests.
+    image_url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
+    # image_datastore: storage pool that receives the downloaded image on each Proxmox node.
+    # Must have the "Import" content type enabled (Datacenter → Storage → Edit → Content).
+    image_datastore: "local"
+    # SSH public keys injected via cloud-init into the 'ubuntu' user
+    ssh_authorized_keys:
+        - "ssh-ed25519 AAAA... user@host"
+    ntp_servers:
+        - "time.cloudflare.com"
+
+# Named VM sizes — referenced by nodes via `size: <name>`.
+# Explicit cpu_cores / memory_mb / disk_gb / balloon_mb on a node override the size values.
+sizes:
+    small:
+        cpu_cores: 2
+        memory_mb: 4096
+        disk_gb: 50
+        balloon_mb: 2048
+    medium:
+        cpu_cores: 4
+        memory_mb: 8192
+        disk_gb: 80
+        balloon_mb: 4096
+    large:
+        cpu_cores: 8
+        memory_mb: 16384
+        disk_gb: 100
+        balloon_mb: 8192
+
+# Node definitions — each maps to one Proxmox VM.
+#
+# VM names are generated automatically:
+#   <cluster>-<role_abbrev>-<size>[-<feature>...]-<index:02d>
+#   e.g. mycluster-cp-small-01, mycluster-worker-large-01
+# Nodes with the same role+size+feature set are indexed by ascending vm_id.
+#
+# Required per node:
+#   vm_id:              Unique Proxmox VM ID
+#   role:               controlplane | worker
+#   proxmox_node:       Proxmox node to place this VM on (e.g. "pve01")
+#   datastore:          Storage pool for VM disks/EFI (e.g. "local-lvm")
+#   snippets_datastore: Storage pool for cloud-init snippets — must support "snippets"
+#                       content type (typically "local" on each Proxmox node)
+#   interfaces:         List of network interfaces.
+#
+# Optional per node:
+#   features:      List of feature names. Each must have a matching extensions/<feature>.yaml.
+#                  Features are applied as Proxmox tags and merged into cloud-init.
+#   ansible_host:  Override SSH target (default: first IPv4, then IPv6, then generated name)
+#   node_label+:  Extra labels for this node only — appended to global node_label via
+#                  RKE2's native node-label+ config key (does not replace global values).
+#                  e.g. [node-role.kubernetes.io/infra=true]
+#   node_taint+:  Extra taints for this node only — appended to global node_taint via
+#                  RKE2's native node-taint+ config key.
+#                  e.g. [nvidia.com/gpu=present:NoSchedule]
+#   node_label:   Override: replaces global node_label for this node entirely.
+#   node_taint:   Override: replaces global node_taint for this node entirely.
+#   kubelet_arg:  Extra kubelet args for this node only (appended to global kubelet_args).
+#                 e.g. [max-pods=110]
+#
+# Sizing (one of):
+#   size:      Named size from the sizes section above
+#   cpu_cores + memory_mb + disk_gb + balloon_mb: explicit values; override the matching size field
+#
+# Interface fields:
+#   name:     Interface name as seen inside the VM (e.g. "eth0")
+#   bridge:   REQUIRED — Proxmox bridge to attach the virtio NIC to (e.g. "vmbr0")
+#   ipam:     REQUIRED — pool name from ipam.pools
+#   vlan_id:  optional VLAN tag
+#   mtu:      optional MTU
+nodes:
+    # --- Control Plane (3 nodes for HA) ---
+    - vm_id: 100
+      role: controlplane
+      size: small
+      proxmox_node: "pve01"
+      datastore: "local-lvm"
+      snippets_datastore: "local"
+      interfaces:
+          - name: eth0
+            bridge: "vmbr0"
+            ipam: controlplane_pool
+
+    - vm_id: 101
+      role: controlplane
+      size: small
+      proxmox_node: "pve01"
+      datastore: "local-lvm"
+      snippets_datastore: "local"
+      interfaces:
+          - name: eth0
+            bridge: "vmbr0"
+            ipam: controlplane_pool
+
+    - vm_id: 102
+      role: controlplane
+      size: small
+      proxmox_node: "pve01"
+      datastore: "local-lvm"
+      snippets_datastore: "local"
+      interfaces:
+          - name: eth0
+            bridge: "vmbr0"
+            ipam: controlplane_pool
+
+    # --- Workers ---
+    - vm_id: 110
+      role: worker
+      size: large
+      proxmox_node: "pve01"
+      datastore: "local-lvm"
+      snippets_datastore: "local"
+      interfaces:
+          - name: eth0
+            bridge: "vmbr0"
+            ipam: worker_pool
+
+    - vm_id: 111
+      role: worker
+      size: medium
+      proxmox_node: "pve01"
+      datastore: "local-lvm"
+      snippets_datastore: "local"
+      interfaces:
+          - name: eth0
+            bridge: "vmbr0"
+            ipam: worker_pool
+
+    # --- GPU / Specialized node example ---
+    # - vm_id: 112
+    #   role: worker
+    #   size: medium
+    #   cpu_cores: 16         # override: more cores than medium provides
+    #   disk_gb: 200          # override: larger disk for model storage
+    #   proxmox_node: "pve01"
+    #   datastore: "local-lvm"
+    #   snippets_datastore: "local"
+    #   features:
+    #       - nvidia
+    #   hostpci:
+    #       - mapping: "nvidia-3070ti"
+    #         pcie: true
+    #         rombar: true
+    #   interfaces:
+    #       - name: eth0
+    #         bridge: "vmbr0"
+    #         ipam: worker_pool
+
+kured:
+    enabled: true
+    chart_version: "5.11.0" # https://github.com/kubereboot/charts
+
+nodelocaldns:
+    enabled: true
+    chart_version: "2.0.4"  # https://github.com/deliveryhero/helm-charts
+    # local_dns: "169.254.20.10"  # link-local IP used on each node (default)
+    # kube_dns_ip is derived automatically from the first IPv4 service_cidr + offset 10
+
+node_problem_detector:
+    enabled: true
+    chart_version: "2.3.13" # https://github.com/deliveryhero/helm-charts
+
+# IPAM — allocates addresses for interfaces that set `ipam: <pool_name>`.
+# Providers:
+#   local    Sequential dual-stack allocation from a configured subnet.
+#   dhcp     Interface uses DHCP/RA. No extra config needed.
+#
+# v4_range / v6_range format: "start_offset:max_count"  (e.g. "101:10" → .101–.10a)
+# v4_gateway / v6_gateway are optional — omit for isolated networks with no default route.
+# Allocation is sorted by (vm_id, interface_index) for stable, deterministic assignment.
+ipam:
+    pools:
+        - name: controlplane_pool
+          provider: local
+          local:
+              v4_subnet: "10.10.20.0/24"
+              v4_gateway: "10.10.20.1"
+              v4_range: "101:5"          # .101–.105
+              v6_subnet: "fd00:b00b:face:20::/64"
+              v6_gateway: "fd00:b00b:face:20::1"
+              v6_range: "101:5"          # ::101–::105
+
+        - name: worker_pool
+          provider: local
+          local:
+              v4_subnet: "10.10.20.0/24"
+              v4_gateway: "10.10.20.1"
+              v4_range: "110:50"         # .110–.141
+              v6_subnet: "fd00:b00b:face:20::/64"
+              v6_gateway: "fd00:b00b:face:20::1"
+              v6_range: "110:50"         # ::110–::141
+
+        # DHCP pool example:
+        # - name: storage_dhcp
+        #   provider: dhcp

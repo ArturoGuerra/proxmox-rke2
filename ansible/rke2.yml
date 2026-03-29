@@ -1,0 +1,5 @@
+---
+- hosts: rke2_servers:rke2_agents
+  gather_facts: true
+  roles:
+    - role: lablabs.rke2

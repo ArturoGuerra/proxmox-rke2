@@ -62,6 +62,7 @@ locals {
           "nvme-cli",
           "open-iscsi",
           "unattended-upgrades",
+          "linux-image-generic-hwe-24.04",
         ]
         package_update = true
 
@@ -91,6 +92,8 @@ locals {
           # Load the NVMeoF kernel modules
           "modprobe nvme-tcp",
           "modprobe nvme-rdma",
+          "systemctl disable --now multipathd",
+          "systemctl mask multipathd",
           "systemctl enable --now qemu-guest-agent",
           "systemctl enable --now open-iscsi",
           "systemctl enable --now unattended-upgrades",

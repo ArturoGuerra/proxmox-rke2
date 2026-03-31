@@ -35,7 +35,6 @@ rke2_ha_mode: false
 
 # ── Networking ────────────────────────────────────────────────────────────────
 rke2_cni: "${cni}"
-rke2_flannel_backend: "${flannel_backend}"
 
 # Dual-stack: order is taken directly from cluster.yaml pod_cidr / service_cidr.
 # First entry is the primary stack — set the order there to control priority.

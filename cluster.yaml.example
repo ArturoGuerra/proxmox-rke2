@@ -9,7 +9,10 @@ proxmox:
 
 kubernetes:
     version: "v1.34.3+rke2r1" # full RKE2 version string — find releases at https://github.com/rancher/rke2/releases
-    cni: flannel
+    # cni: flannel | canal | calico | cilium | none
+    # canal = flannel networking + calico network policy — RKE2 default
+    # For Multus as a meta-plugin, use a list: cni: [multus, calico]
+    cni: calico
     pod_cidr: "fd64:beef:95::/56,10.95.0.0/16" # comma-separated, first entry = primary stack
     service_cidr: "fd64:beef:96::/112,10.96.0.0/16" # comma-separated, first entry = primary stack
 
@@ -30,9 +33,9 @@ kubernetes:
     # write_kubeconfig_mode: permissions on /etc/rancher/rke2/rke2.yaml (server nodes only)
     write_kubeconfig_mode: "0640"
 
-    # flannel_backend: vxlan (default) | host-gw | ipsec | wireguard-native | none
-    # wireguard-native enables encrypted inter-node traffic with no extra daemon.
-    flannel_backend: "vxlan"
+    # flannel_backend applies only when cni is flannel or canal.
+    # Options: vxlan (default) | host-gw | wireguard-native | none
+    # flannel_backend: "vxlan"
 
     # disable: skip deploying these bundled components
     # Options: rke2-coredns, rke2-ingress-nginx, rke2-metrics-server
@@ -237,14 +240,11 @@ kured:
     chart_version: "5.11.0" # https://github.com/kubereboot/charts
 
 nodelocaldns:
-    enabled: true
-    chart_version: "2.0.4"  # https://github.com/deliveryhero/helm-charts
-    # local_dns: "169.254.20.10"  # link-local IP used on each node (default)
-    # kube_dns_ip is derived automatically from the first IPv4 service_cidr + offset 10
+    enabled: true           # deploys a HelmChartConfig for rke2-coredns; helm-controller handles the rest
 
 node_problem_detector:
     enabled: true
-    chart_version: "2.3.13" # https://github.com/deliveryhero/helm-charts
+    chart_version: "2.3.13" # https://github.com/kubernetes/node-problem-detector (charts/ — published to charts.deliveryhero.io)
 
 # IPAM — allocates addresses for interfaces that set `ipam: <pool_name>`.
 # Providers:

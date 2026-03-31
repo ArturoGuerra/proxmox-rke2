@@ -10,6 +10,8 @@ output "hosts_yaml" {
     node_taint         = try(local.k8s.node_taint, [])
     server_node_taint  = try(local.k8s.server_node_taint, [])
     agent_node_taint   = try(local.k8s.agent_node_taint, [])
+    cni                = try(local.k8s.cni, "canal")
+    flannel_backend    = try(local.k8s.flannel_backend, "vxlan")
   })
   sensitive = false
 }
@@ -25,7 +27,6 @@ output "rke2_vars" {
     api_vip                 = local.rke2_kubevip_enabled ? local.k8s.api_vip : ""
     kube_vip_iface          = local.rke2_kube_vip_iface
     cni                     = local.k8s.cni
-    flannel_backend         = local.k8s.flannel_backend
     pod_cidr                = local.k8s.pod_cidr
     service_cidr            = local.k8s.service_cidr
     cluster_domain          = local.k8s.cluster_domain
@@ -62,14 +63,9 @@ output "kured_manifest" {
 }
 
 output "nodelocaldns_manifest" {
-  description = "node-local-dns HelmChart CRD"
+  description = "HelmChartConfig enabling NodeLocal DNSCache in RKE2's bundled rke2-coredns chart"
   sensitive   = false
-  value = try(local.cfg.nodelocaldns.enabled, false) ? templatefile("${path.module}/templates/nodelocaldns-helmchart.yaml.tpl", {
-    chart_version  = try(local.cfg.nodelocaldns.chart_version, "2.0.4")
-    local_dns      = try(local.cfg.nodelocaldns.local_dns, "169.254.20.10")
-    kube_dns_ip    = local.kube_dns_ip
-    cluster_domain = local.k8s.cluster_domain
-  }) : ""
+  value       = try(local.cfg.nodelocaldns.enabled, false) ? templatefile("${path.module}/templates/nodelocaldns.yaml.tpl", {}) : ""
 }
 
 output "node_problem_detector_manifest" {

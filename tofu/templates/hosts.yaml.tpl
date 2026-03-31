@@ -17,6 +17,9 @@ all:
 %{ for arg in try(node.kubelet_arg, []) ~}
         - "kubelet-arg: ${arg}"
 %{ endfor ~}
+%{ if contains(["flannel", "canal"], cni) ~}
+        - "flannel-backend: ${flannel_backend}"
+%{ endif ~}
 %{ if length(distinct(concat(node_label, try(node.node_label, []), try(node["node_label+"], [])))) > 0 ~}
       k8s_node_label:
 %{ for label in distinct(concat(node_label, try(node.node_label, []), try(node["node_label+"], []))) ~}

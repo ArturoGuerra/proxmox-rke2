@@ -85,5 +85,14 @@ resource "terraform_data" "validate_config" {
       condition     = !local.rke2_kubevip_enabled || try(local.k8s.api_vip, "") != ""
       error_message = "kubernetes.api_vip is required and must be non-empty when ha_mode is true (or omitted)."
     }
+
+    # 9. CNI must be a supported RKE2 value.
+    precondition {
+      condition = contains(
+        ["flannel", "canal", "calico", "cilium", "multus", "none"],
+        try(local.k8s.cni, "canal")
+      )
+      error_message = "kubernetes.cni must be one of: flannel, canal, calico, cilium, multus, none."
+    }
   }
 }

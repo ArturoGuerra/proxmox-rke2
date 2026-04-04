@@ -84,8 +84,8 @@ kubernetes:
     kube_apiserver_args: []
     kubelet_args: []
 
-ubuntu:
-    # image_url: Ubuntu 24.04 LTS (Noble) cloud image.
+vm_template:
+    # image_url: VM base image URL (Ubuntu cloud image recommended).
     # The "current" redirect is stable and works with Proxmox HEAD requests.
     image_url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
     # image_datastore: storage pool that receives the downloaded image on each Proxmox node.
@@ -255,6 +255,12 @@ node_problem_detector:
 # v4_gateway / v6_gateway are optional — omit for isolated networks with no default route.
 # Allocation is sorted by (vm_id, interface_index) for stable, deterministic assignment.
 ipam:
+    # dns: REQUIRED — nameservers injected into netplan on every interface that has a default route.
+    # domain is optional — added as a search domain if present.
+    dns:
+        nameservers:
+            - "10.10.20.1"
+        # domain: "example.internal"
     pools:
         - name: controlplane_pool
           provider: local

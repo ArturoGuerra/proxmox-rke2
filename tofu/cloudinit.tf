@@ -29,7 +29,10 @@ locals {
               }]
             } : {},
             !iface.dhcp && anytrue([for r in iface.routes : r.to == "default"]) ? {
-              nameservers = { addresses = ["2606:4700:4700::1111", "1.1.1.1"] }
+              nameservers = merge(
+                { addresses = local.cfg.ipam.dns.nameservers },
+                try(local.cfg.ipam.dns.domain, null) != null ? { search = [local.cfg.ipam.dns.domain] } : {}
+              )
             } : {},
           )
         }
@@ -51,7 +54,7 @@ locals {
           {
             name                = "ubuntu"
             lock_passwd         = true
-            ssh_authorized_keys = local.ubuntu.ssh_authorized_keys
+            ssh_authorized_keys = local.vm_template.ssh_authorized_keys
             sudo                = "ALL=(ALL) NOPASSWD:ALL"
             shell               = "/bin/bash"
           }
@@ -67,7 +70,7 @@ locals {
 
         ntp = {
           enabled = true
-          servers = local.ubuntu.ntp_servers
+          servers = local.vm_template.ntp_servers
         }
 
         write_files = [

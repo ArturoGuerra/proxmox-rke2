@@ -11,7 +11,7 @@ locals {
 
   cluster = local.cfg.cluster
   proxmox = local.cfg.proxmox
-  ubuntu  = local.cfg.ubuntu
+  vm_template = local.cfg.vm_template
   nodes   = local.cfg.nodes
   k8s = local.cfg.kubernetes
 

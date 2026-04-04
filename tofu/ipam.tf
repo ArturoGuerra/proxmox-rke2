@@ -191,6 +191,12 @@ resource "terraform_data" "validate_ipam" {
       error_message = "ipam.pools: v4_range start+count exceeds the available host range in v4_subnet for at least one local pool."
     }
 
+    # ipam.dns.nameservers is required — used by netplan on every interface with a default route.
+    precondition {
+      condition     = length(try(local.cfg.ipam.dns.nameservers, [])) > 0
+      error_message = "ipam.dns.nameservers is required and must be a non-empty list. Add a dns: block under ipam: with at least one nameserver."
+    }
+
     # All interface ipam references must match a declared pool name.
     precondition {
       condition = alltrue(flatten([

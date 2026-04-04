@@ -62,7 +62,6 @@ locals {
           "nvme-cli",
           "open-iscsi",
           "unattended-upgrades",
-          "linux-image-generic-hwe-24.04",
         ]
         package_update = true
 

@@ -66,23 +66,23 @@ rke2_etcd_expose_metrics: ${etcd_expose_metrics}
 rke2_ingress_controller: none
 
 # ── etcd snapshots ────────────────────────────────────────────────────────────
-rke2_etcd_snapshot_schedule_cron: "${etcd_snapshot_schedule_cron}"
+rke2_etcd_snapshot_schedule: "${etcd_snapshot_schedule_cron}"
 rke2_etcd_snapshot_retention: ${etcd_snapshot_retention}
 %{ if etcd_snapshot_dir != "" ~}
 rke2_etcd_snapshot_dir: "${etcd_snapshot_dir}"
 %{ endif ~}
 %{ if etcd_s3 ~}
-rke2_etcd_s3: true
-rke2_etcd_s3_endpoint: "${etcd_s3_endpoint}"
-rke2_etcd_s3_access_key: "${etcd_s3_access_key}"
-rke2_etcd_s3_secret_key: "${etcd_s3_secret_key}"
-rke2_etcd_s3_bucket: "${etcd_s3_bucket}"
-rke2_etcd_s3_region: "${etcd_s3_region}"
+rke2_etcd_snapshot_s3_options:
+  s3_endpoint: "${etcd_s3_endpoint}"
+  access_key: "${etcd_s3_access_key}"
+  secret_key: "${etcd_s3_secret_key}"
+  bucket: "${etcd_s3_bucket}"
+  region: "${etcd_s3_region}"
 %{ if etcd_s3_folder != "" ~}
-rke2_etcd_s3_folder: "${etcd_s3_folder}"
+  folder: "${etcd_s3_folder}"
 %{ endif ~}
 %{ if etcd_s3_skip_ssl_verify ~}
-rke2_etcd_s3_skip_ssl_verify: true
+  skip_ssl_verify: true
 %{ endif ~}
 %{ endif ~}
 

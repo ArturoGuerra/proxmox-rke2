@@ -1,0 +1,13 @@
+# cocogitto configuration — https://docs.cocogitto.io/configuration/
+# Bump and changelog commands use this file automatically.
+
+tag_prefix = "v"
+
+# Only allow version bumps from the main branch.
+branch_whitelist = ["main"]
+
+[changelog]
+path = "CHANGELOG.md"
+# "default" produces a clean Markdown changelog grouped by commit type.
+# Switch to "remote" (and fill in remote/repository/owner) for GitHub PR/issue links.
+template = "remote"

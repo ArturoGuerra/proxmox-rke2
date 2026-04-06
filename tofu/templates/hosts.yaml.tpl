@@ -20,6 +20,9 @@ all:
 %{ if contains(["flannel", "canal"], cni) ~}
         - "flannel-backend: ${flannel_backend}"
 %{ endif ~}
+%{ for opt in server_options ~}
+        - "${opt}"
+%{ endfor ~}
 %{ if length(distinct(concat(node_label, try(node.node_label, []), try(node["node_label+"], [])))) > 0 ~}
       k8s_node_label:
 %{ for label in distinct(concat(node_label, try(node.node_label, []), try(node["node_label+"], []))) ~}
@@ -43,6 +46,9 @@ all:
         - "kubelet-arg: provider-id=proxmox://${cluster_region}/${node.vm_id}"
 %{ for arg in try(node.kubelet_arg, []) ~}
         - "kubelet-arg: ${arg}"
+%{ endfor ~}
+%{ for opt in agent_options ~}
+        - "${opt}"
 %{ endfor ~}
 %{ if length(distinct(concat(node_label, try(node.node_label, []), try(node["node_label+"], [])))) > 0 ~}
       k8s_node_label:

@@ -12,6 +12,8 @@ output "hosts_yaml" {
     agent_node_taint   = try(local.k8s.agent_node_taint, [])
     cni                = try(local.k8s.cni, "canal")
     flannel_backend    = try(local.k8s.flannel_backend, "vxlan")
+    server_options     = try(local.k8s.server_options, [])
+    agent_options      = try(local.k8s.agent_options, [])
   })
   sensitive = false
 }
@@ -47,6 +49,9 @@ output "rke2_vars" {
     etcd_s3_skip_ssl_verify      = try(local.k8s.etcd_s3_skip_ssl_verify, false)
     kube_apiserver_args          = try(local.k8s.kube_apiserver_args, [])
     kubelet_args                 = try(local.k8s.kubelet_args, [])
+    kube_proxy_args              = try(local.k8s.kube_proxy_args, [])
+    kube_controller_manager_args = try(local.k8s.kube_controller_manager_args, [])
+    kube_scheduler_args          = try(local.k8s.kube_scheduler_args, [])
     node_label                  = try(local.k8s.node_label, [])
     node_taint                  = try(local.k8s.node_taint, [])
     server_node_taint           = try(local.k8s.server_node_taint, [])

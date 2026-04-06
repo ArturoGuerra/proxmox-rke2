@@ -108,6 +108,27 @@ rke2_kubelet_arg:
 %{ endfor ~}
 %{ endif ~}
 
+%{ if length(kube_proxy_args) > 0 ~}
+rke2_kube_proxy_arg:
+%{ for arg in kube_proxy_args ~}
+  - "${arg}"
+%{ endfor ~}
+%{ endif ~}
+
+%{ if length(kube_controller_manager_args) > 0 ~}
+rke2_kube_controller_manager_arg:
+%{ for arg in kube_controller_manager_args ~}
+  - "${arg}"
+%{ endfor ~}
+%{ endif ~}
+
+%{ if length(kube_scheduler_args) > 0 ~}
+rke2_kube_scheduler_arg:
+%{ for arg in kube_scheduler_args ~}
+  - "${arg}"
+%{ endfor ~}
+%{ endif ~}
+
 
 # ── Download settings ─────────────────────────────────────────────────────────
 # RKE2 binary is installed via the official install script (tarball method).

@@ -59,6 +59,14 @@ kubernetes:
     # agent_node_taint: taints applied to all worker nodes globally.
     agent_node_taint: []
 
+    # server_options: extra RKE2 server flags appended to rke2_server_options on every control-plane node.
+    # Each entry is a raw "key: value" string forwarded verbatim to the lablabs.rke2 role.
+    server_options: []
+    #   - "etcd-arg: listen-metrics-urls=http://0.0.0.0:2381"
+
+    # agent_options: extra RKE2 agent flags appended to rke2_agent_options on every worker node.
+    agent_options: []
+
     # etcd_expose_metrics: expose etcd metrics endpoint (default: false)
     etcd_expose_metrics: false
 
@@ -80,9 +88,13 @@ kubernetes:
     # etcd_s3_folder: ""           # optional prefix within the bucket
     # etcd_s3_skip_ssl_verify: false
 
-    # kube_apiserver_args / kubelet_args: extra flags forwarded verbatim to each process.
+    # kube_apiserver_args / kubelet_args / kube_proxy_args / kube_controller_manager_args / kube_scheduler_args:
+    # extra flags forwarded verbatim to each process.
     kube_apiserver_args: []
     kubelet_args: []
+    kube_proxy_args: []
+    kube_controller_manager_args: []
+    kube_scheduler_args: []
 
 vm_template:
     # image_url: VM base image URL (Ubuntu cloud image recommended).
@@ -119,8 +131,9 @@ sizes:
 # Node definitions — each maps to one Proxmox VM.
 #
 # VM names are generated automatically:
-#   <cluster>-<role_abbrev>-<size>[-<feature>...]-<index:02d>
-#   e.g. mycluster-cp-small-01, mycluster-worker-large-01
+#   controlplane: <cluster>-controlplane[-<feature>...]-<index:02d>
+#   worker:       <cluster>-worker-<size>[-<feature>...]-<index:02d>
+#   e.g. mycluster-controlplane-01, mycluster-worker-large-01
 # Nodes with the same role+size+feature set are indexed by ascending vm_id.
 #
 # Required per node:

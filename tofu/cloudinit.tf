@@ -84,7 +84,7 @@ locals {
           {
             path        = "/etc/sysctl.d/99-kubernetes-inotify.conf"
             permissions = "0644"
-            content     = "fs.inotify.max_user_watches=1048576\nfs.inotify.max_user_instances=8192\n"
+            content     = "fs.inotify.max_user_watches=1048576\nfs.inotify.max_user_instances=65536\n"
           },
         ]
 

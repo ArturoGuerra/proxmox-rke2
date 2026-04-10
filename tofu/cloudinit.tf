@@ -64,6 +64,7 @@ locals {
           "qemu-guest-agent",
           "nvme-cli",
           "open-iscsi",
+          "nfs-common",
           "unattended-upgrades",
         ]
         package_update = true
